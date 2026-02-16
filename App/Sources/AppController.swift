@@ -1,4 +1,5 @@
 import AppKit
+import Core
 import Integrations
 import SwiftUI
 
@@ -13,6 +14,7 @@ final class AppController: ObservableObject {
     private let bridgeTokenStore: BridgeTokenStoring
     private let bridgeServer: LocalBridgeServer
     private let bridgeClient: LocalBridgeClient
+    private let redactionEngine: RedactionEngine
     private var started = false
 
     init(captureViewModel: CaptureViewModel = .init()) {
@@ -21,6 +23,7 @@ final class AppController: ObservableObject {
         self.bridgeTokenStore = store
         self.bridgeServer = LocalBridgeServer(tokenStore: store)
         self.bridgeClient = LocalBridgeClient(baseURL: URL(string: "http://127.0.0.1:8765")!, tokenStore: store)
+        self.redactionEngine = .init()
     }
 
     func start(openMainWindow: @escaping () -> Void) {
@@ -68,10 +71,11 @@ final class AppController: ObservableObject {
             bridgeStatusText = "Bridge: prompt unavailable"
             return
         }
+        let redacted = redactionEngine.redact(text: prompt, sourcePath: promptPath)
 
         let payload = BridgePromptPayload(
             sessionID: session.id.uuidString,
-            prompt: prompt,
+            prompt: redacted.text,
             createdAt: Date()
         )
 
@@ -79,7 +83,8 @@ final class AppController: ObservableObject {
             do {
                 try await bridgeClient.sendPrompt(payload)
                 await MainActor.run {
-                    bridgeStatusText = "Bridge: sent session \(session.id.uuidString.prefix(8))"
+                    let suffix = redacted.findings.isEmpty ? "" : " (\(redacted.findings.count) redaction(s))"
+                    bridgeStatusText = "Bridge: sent session \(session.id.uuidString.prefix(8))\(suffix)"
                 }
             } catch {
                 await MainActor.run {
@@ -87,6 +92,13 @@ final class AppController: ObservableObject {
                 }
             }
         }
+    }
+
+    func exportSelectedSessionPackage() {
+        guard let result = captureViewModel.exportSelectedSessionPackage() else {
+            return
+        }
+        bridgeStatusText = "Exported: \(result.exportRootPath)"
     }
 
     func rotateBridgeToken() {

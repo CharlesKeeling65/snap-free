@@ -13,6 +13,7 @@ final class CaptureViewModel: ObservableObject {
     @Published var indexedElements: [IndexedElement] = []
     @Published var permissionSnapshot: PermissionSnapshot = .init(screenRecording: .unknown, accessibility: .unknown)
     @Published var lastSessionPath: String?
+    @Published var lastExportPath: String?
     @Published var sessions: [Session] = []
     @Published var selectedSessionID: UUID?
     var selectedSession: Session? {
@@ -90,6 +91,23 @@ final class CaptureViewModel: ObservableObject {
         lastSessionPath = URL(fileURLWithPath: session.capture.rawImagePath).deletingLastPathComponent().path
         if let image = NSImage(contentsOfFile: session.capture.annotatedImagePath) {
             previewImage = image
+        }
+    }
+
+    func exportSelectedSessionPackage() -> SessionExportResult? {
+        guard let session = selectedSession else {
+            statusText = "Export failed: no session selected"
+            return nil
+        }
+
+        do {
+            let result = try sessionWriter.export(session: session)
+            lastExportPath = result.exportRootPath
+            statusText = "Exported snap_session package (\(result.redactionFindingCount) redaction(s))"
+            return result
+        } catch {
+            statusText = "Export failed: \(error.localizedDescription)"
+            return nil
         }
     }
 

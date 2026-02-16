@@ -24,6 +24,9 @@ struct ContentView: View {
                     Button("Send to IDE") {
                         appController.sendSelectedSessionToIDE()
                     }
+                    Button("Export Package") {
+                        appController.exportSelectedSessionPackage()
+                    }
                     Button("Refresh Permissions") {
                         viewModel.refreshPermissions()
                     }
@@ -42,6 +45,11 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                 if let lastSessionPath = viewModel.lastSessionPath {
                     Text("Last Session: \(lastSessionPath)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if let lastExportPath = viewModel.lastExportPath {
+                    Text("Last Export: \(lastExportPath)")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

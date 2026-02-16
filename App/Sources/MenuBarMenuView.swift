@@ -23,6 +23,10 @@ struct MenuBarMenuView: View {
                 appController.sendSelectedSessionToIDE()
             }
 
+            Button("Export Selected Session Package") {
+                appController.exportSelectedSessionPackage()
+            }
+
             Button("Toggle Dock") {
                 appController.toggleDockVisibility()
             }

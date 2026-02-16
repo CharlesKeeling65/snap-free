@@ -11,14 +11,17 @@ final class SessionArtifactWriter {
     private let fileManager: FileManager
     private let sessionStore: SessionStoring
     private let promptComposer: PromptComposer
+    private let redactionEngine: RedactionEngine
 
     init(
         fileManager: FileManager = .default,
         sessionStore: SessionStoring? = nil,
-        promptComposer: PromptComposer = .init()
+        promptComposer: PromptComposer = .init(),
+        redactionEngine: RedactionEngine = .init()
     ) {
         self.fileManager = fileManager
         self.promptComposer = promptComposer
+        self.redactionEngine = redactionEngine
         if let sessionStore {
             self.sessionStore = sessionStore
         } else {
@@ -106,6 +109,53 @@ final class SessionArtifactWriter {
         try sessionStore.list(query: query)
     }
 
+    func export(session: Session) throws -> SessionExportResult {
+        let exportRoot = try makeExportDirectory(id: session.id)
+        let screenshotsRoot = exportRoot.appendingPathComponent("screenshots", isDirectory: true)
+        let contextRoot = exportRoot.appendingPathComponent("context", isDirectory: true)
+        try fileManager.createDirectory(at: screenshotsRoot, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: contextRoot, withIntermediateDirectories: true)
+
+        try copyIfExists(from: URL(fileURLWithPath: session.capture.rawImagePath), to: screenshotsRoot.appendingPathComponent("raw.png"))
+        try copyIfExists(from: URL(fileURLWithPath: session.capture.annotatedImagePath), to: screenshotsRoot.appendingPathComponent("annotated.png"))
+        try copyIfExists(from: URL(fileURLWithPath: session.capture.metadataPath), to: exportRoot.appendingPathComponent("metadata.json"))
+        try copyIfExists(from: URL(fileURLWithPath: session.uiIndex.elementsPath), to: exportRoot.appendingPathComponent("elements.json"))
+
+        let promptMarkdown = try readText(atPath: session.prompt.markdownPath)
+        let promptJSON = try readText(atPath: session.prompt.jsonPath)
+        let contextChunks = try readText(atPath: session.context.chunksPath)
+
+        let redactedPrompt = redactionEngine.redact(text: promptMarkdown, sourcePath: session.prompt.markdownPath)
+        let redactedPromptJSON = redactionEngine.redact(text: promptJSON, sourcePath: session.prompt.jsonPath)
+        let redactedContext = redactionEngine.redact(text: contextChunks, sourcePath: session.context.chunksPath)
+
+        try redactedPrompt.text.data(using: .utf8)?.write(to: exportRoot.appendingPathComponent("prompt.md"))
+        try redactedPromptJSON.text.data(using: .utf8)?.write(to: exportRoot.appendingPathComponent("prompt.json"))
+        try redactedContext.text.data(using: .utf8)?.write(to: contextRoot.appendingPathComponent("chunks.json"))
+
+        let redactionsByFile: [String: [RedactionFinding]] = [
+            "prompt.md": redactedPrompt.findings,
+            "prompt.json": redactedPromptJSON.findings,
+            "context/chunks.json": redactedContext.findings
+        ]
+        let findingCount = redactionsByFile.values.reduce(0) { $0 + $1.count }
+
+        let manifest = SessionExportManifest(
+            sessionID: session.id.uuidString,
+            createdAt: session.createdAt,
+            exportedAt: Date(),
+            appBundleID: session.appBundleID,
+            windowTitle: session.windowTitle,
+            redactionsByFile: redactionsByFile
+        )
+        try JSONEncoder.pretty.encode(manifest).write(to: exportRoot.appendingPathComponent("manifest.json"))
+
+        return SessionExportResult(
+            exportRootPath: exportRoot.path,
+            redactionFindingCount: findingCount
+        )
+    }
+
     private func makeSessionDirectory(id: UUID) throws -> URL {
         let appSupport = try appSupportDirectory()
         let sessionsRoot = appSupport.appendingPathComponent("snap-free/Sessions", isDirectory: true)
@@ -114,6 +164,17 @@ final class SessionArtifactWriter {
         let sessionPath = sessionsRoot.appendingPathComponent(id.uuidString, isDirectory: true)
         try fileManager.createDirectory(at: sessionPath, withIntermediateDirectories: true)
         return sessionPath
+    }
+
+    private func makeExportDirectory(id: UUID) throws -> URL {
+        let appSupport = try appSupportDirectory()
+        let exportsRoot = appSupport.appendingPathComponent("snap-free/Exports", isDirectory: true)
+        try fileManager.createDirectory(at: exportsRoot, withIntermediateDirectories: true)
+
+        let timestamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let exportPath = exportsRoot.appendingPathComponent("snap_session_\(id.uuidString)_\(timestamp)", isDirectory: true)
+        try fileManager.createDirectory(at: exportPath, withIntermediateDirectories: true)
+        return exportPath
     }
 
     private func appSupportDirectory() throws -> URL {
@@ -141,6 +202,23 @@ final class SessionArtifactWriter {
         return Array(set)
     }
 
+    private func readText(atPath path: String) throws -> String {
+        if !fileManager.fileExists(atPath: path) {
+            return ""
+        }
+        return try String(contentsOfFile: path, encoding: .utf8)
+    }
+
+    private func copyIfExists(from source: URL, to destination: URL) throws {
+        guard fileManager.fileExists(atPath: source.path) else {
+            return
+        }
+        if fileManager.fileExists(atPath: destination.path) {
+            try fileManager.removeItem(at: destination)
+        }
+        try fileManager.copyItem(at: source, to: destination)
+    }
+
     private func pngData(from image: CGImage) -> Data? {
         let rep = NSBitmapImageRep(cgImage: image)
         return rep.representation(using: .png, properties: [:])
@@ -166,6 +244,20 @@ private struct ElementRow: Codable {
     let text: String
     let source: String
     let confidence: Double
+}
+
+struct SessionExportResult {
+    let exportRootPath: String
+    let redactionFindingCount: Int
+}
+
+private struct SessionExportManifest: Codable {
+    let sessionID: String
+    let createdAt: Date
+    let exportedAt: Date
+    let appBundleID: String?
+    let windowTitle: String?
+    let redactionsByFile: [String: [RedactionFinding]]
 }
 
 private final class FallbackInMemorySessionStore: SessionStoring {
