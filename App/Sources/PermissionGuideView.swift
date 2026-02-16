@@ -3,13 +3,24 @@ import SnapSystem
 
 struct PermissionGuideView: View {
     let snapshot: PermissionSnapshot
+    let onRetry: () -> Void
     let openScreenRecording: () -> Void
     let openAccessibility: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Permission Guide")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Permission Guide")
+                    .font(.headline)
+                Spacer()
+                Button("Retry Detection", action: onRetry)
+                    .buttonStyle(.bordered)
+            }
+
+            HStack(spacing: 8) {
+                PermissionBadgeView(title: "Screen", state: snapshot.screenRecording)
+                PermissionBadgeView(title: "Accessibility", state: snapshot.accessibility)
+            }
 
             if snapshot.screenRecording != .granted {
                 HStack {

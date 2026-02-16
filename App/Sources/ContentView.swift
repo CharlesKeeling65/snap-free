@@ -28,6 +28,7 @@ struct ContentView: View {
             if viewModel.permissionSnapshot.screenRecording != .granted || viewModel.permissionSnapshot.accessibility != .granted {
                 PermissionGuideView(
                     snapshot: viewModel.permissionSnapshot,
+                    onRetry: { viewModel.refreshPermissions() },
                     openScreenRecording: { viewModel.openScreenRecordingSettings() },
                     openAccessibility: { viewModel.openAccessibilitySettings() }
                 )
