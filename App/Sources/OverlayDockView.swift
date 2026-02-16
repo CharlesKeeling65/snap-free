@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OverlayDockView: View {
     @ObservedObject var viewModel: CaptureViewModel
+    let sendToIDE: () -> Void
     let openMainWindow: () -> Void
     let toggleDockVisibility: () -> Void
 
@@ -19,6 +20,11 @@ struct OverlayDockView: View {
 
             Button("Open") {
                 openMainWindow()
+            }
+            .buttonStyle(.bordered)
+
+            Button("Send") {
+                sendToIDE()
             }
             .buttonStyle(.bordered)
 

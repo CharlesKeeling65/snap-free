@@ -19,6 +19,10 @@ struct MenuBarMenuView: View {
                 appController.captureRegion()
             }
 
+            Button("Send Selected Session to IDE") {
+                appController.sendSelectedSessionToIDE()
+            }
+
             Button("Toggle Dock") {
                 appController.toggleDockVisibility()
             }
@@ -35,6 +39,24 @@ struct MenuBarMenuView: View {
 
             Button("Open Accessibility Settings") {
                 appController.captureViewModel.openAccessibilitySettings()
+            }
+
+            Divider()
+
+            Text(appController.bridgeStatusText)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            Text("Bridge: \(appController.bridgeEndpointText)")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            Text("Token: \(appController.bridgeTokenPreview)")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            Button("Rotate Bridge Token") {
+                appController.rotateBridgeToken()
             }
         }
         .padding(6)

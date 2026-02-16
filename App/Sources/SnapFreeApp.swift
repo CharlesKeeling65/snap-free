@@ -6,7 +6,7 @@ struct SnapFreeApp: App {
 
     var body: some Scene {
         WindowGroup(id: "main") {
-            ContentView(viewModel: appController.captureViewModel)
+            ContentView(viewModel: appController.captureViewModel, appController: appController)
                 .onAppear {
                     appController.start {
                         NSApp.activate(ignoringOtherApps: true)

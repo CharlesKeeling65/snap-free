@@ -30,6 +30,7 @@ let package = Package(
         .testTarget(name: "PersistenceTests", dependencies: ["Persistence", "Core"]),
         .testTarget(name: "VisionTests", dependencies: ["SnapVision", "Core", "SnapSystem"]),
         .testTarget(name: "ContextTests", dependencies: ["Context"]),
-        .testTarget(name: "LLMTests", dependencies: ["LLM", "Core"])
+        .testTarget(name: "LLMTests", dependencies: ["LLM", "Core"]),
+        .testTarget(name: "IntegrationsTests", dependencies: ["Integrations"])
     ]
 )

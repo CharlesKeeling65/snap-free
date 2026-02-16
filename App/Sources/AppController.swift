@@ -1,14 +1,26 @@
 import AppKit
+import Integrations
 import SwiftUI
 
 @MainActor
 final class AppController: ObservableObject {
     let captureViewModel: CaptureViewModel
+    @Published private(set) var bridgeStatusText: String = "Bridge: starting"
+    @Published private(set) var bridgeEndpointText: String = ""
+    @Published private(set) var bridgeTokenPreview: String = ""
+
     private var overlayDockController: OverlayDockController?
+    private let bridgeTokenStore: BridgeTokenStoring
+    private let bridgeServer: LocalBridgeServer
+    private let bridgeClient: LocalBridgeClient
     private var started = false
 
     init(captureViewModel: CaptureViewModel = .init()) {
         self.captureViewModel = captureViewModel
+        let store = (try? FileBridgeTokenStore()) ?? InMemoryBridgeTokenStore(initialToken: "dev-token")
+        self.bridgeTokenStore = store
+        self.bridgeServer = LocalBridgeServer(tokenStore: store)
+        self.bridgeClient = LocalBridgeClient(baseURL: URL(string: "http://127.0.0.1:8765")!, tokenStore: store)
     }
 
     func start(openMainWindow: @escaping () -> Void) {
@@ -18,10 +30,13 @@ final class AppController: ObservableObject {
         captureViewModel.start()
         overlayDockController = OverlayDockController(
             viewModel: captureViewModel,
+            sendToIDE: { [weak self] in self?.sendSelectedSessionToIDE() },
             openMainWindow: openMainWindow,
             toggleDockVisibility: { [weak self] in self?.toggleDockVisibility() }
         )
         overlayDockController?.show()
+
+        startBridgeIfNeeded()
     }
 
     func toggleDockVisibility() {
@@ -39,5 +54,67 @@ final class AppController: ObservableObject {
     func stop() {
         captureViewModel.stop()
         overlayDockController?.hide()
+        bridgeServer.stop()
+    }
+
+    func sendSelectedSessionToIDE() {
+        guard let session = captureViewModel.selectedSession else {
+            bridgeStatusText = "Bridge: no session selected"
+            return
+        }
+
+        let promptPath = session.prompt.markdownPath
+        guard let prompt = try? String(contentsOfFile: promptPath, encoding: .utf8), !prompt.isEmpty else {
+            bridgeStatusText = "Bridge: prompt unavailable"
+            return
+        }
+
+        let payload = BridgePromptPayload(
+            sessionID: session.id.uuidString,
+            prompt: prompt,
+            createdAt: Date()
+        )
+
+        Task {
+            do {
+                try await bridgeClient.sendPrompt(payload)
+                await MainActor.run {
+                    bridgeStatusText = "Bridge: sent session \(session.id.uuidString.prefix(8))"
+                }
+            } catch {
+                await MainActor.run {
+                    bridgeStatusText = "Bridge send failed: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    func rotateBridgeToken() {
+        do {
+            _ = try bridgeTokenStore.rotateToken()
+            bridgeStatusText = "Bridge: token rotated (restart required)"
+            updateBridgeInfo()
+        } catch {
+            bridgeStatusText = "Bridge: rotate token failed"
+        }
+    }
+
+    private func startBridgeIfNeeded() {
+        do {
+            try bridgeServer.start()
+            bridgeStatusText = "Bridge: running"
+            updateBridgeInfo()
+        } catch {
+            bridgeStatusText = "Bridge: failed to start"
+        }
+    }
+
+    private func updateBridgeInfo() {
+        bridgeEndpointText = bridgeServer.endpoint.absoluteString
+        if let token = try? bridgeTokenStore.loadToken() {
+            bridgeTokenPreview = String(token.prefix(8)) + "..."
+        } else {
+            bridgeTokenPreview = "-"
+        }
     }
 }

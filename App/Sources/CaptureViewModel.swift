@@ -15,6 +15,9 @@ final class CaptureViewModel: ObservableObject {
     @Published var lastSessionPath: String?
     @Published var sessions: [Session] = []
     @Published var selectedSessionID: UUID?
+    var selectedSession: Session? {
+        sessions.first(where: { $0.id == selectedSessionID })
+    }
 
     private let permissionChecker: PermissionChecking
     private let permissionStateMachine: PermissionStateMachine

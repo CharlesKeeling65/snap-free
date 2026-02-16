@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var viewModel: CaptureViewModel
+    @ObservedObject var appController: AppController
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -20,6 +21,9 @@ struct ContentView: View {
                     Button("Select Region") {
                         Task { await viewModel.captureSelectedRegion() }
                     }
+                    Button("Send to IDE") {
+                        appController.sendSelectedSessionToIDE()
+                    }
                     Button("Refresh Permissions") {
                         viewModel.refreshPermissions()
                     }
@@ -27,6 +31,14 @@ struct ContentView: View {
 
                 Text("Status: \(viewModel.statusText)")
                 Text("Permissions: \(viewModel.permissionText)")
+                    .foregroundStyle(.secondary)
+                Text("\(appController.bridgeStatusText)")
+                    .foregroundStyle(.secondary)
+                Text("Bridge endpoint: \(appController.bridgeEndpointText)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("Bridge token: \(appController.bridgeTokenPreview)")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                 if let lastSessionPath = viewModel.lastSessionPath {
                     Text("Last Session: \(lastSessionPath)")

@@ -11,6 +11,7 @@ final class OverlayDockController: NSObject, NSWindowDelegate {
 
     init(
         viewModel: CaptureViewModel,
+        sendToIDE: @escaping () -> Void,
         openMainWindow: @escaping () -> Void,
         toggleDockVisibility: @escaping () -> Void,
         positionStore: OverlayDockPositionStore = .init()
@@ -45,6 +46,7 @@ final class OverlayDockController: NSObject, NSWindowDelegate {
         hostingView = NSHostingView(
             rootView: OverlayDockView(
                 viewModel: viewModel,
+                sendToIDE: sendToIDE,
                 openMainWindow: openMainWindow,
                 toggleDockVisibility: toggleDockVisibility
             )
