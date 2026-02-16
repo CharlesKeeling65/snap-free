@@ -8,83 +8,82 @@
 - P3: Smart Screenshot v1（Vision/OCR 融合）
 - P4: Prompt Optimizer + 上下文检索 + 编辑器集成 + 会话管理
 
-## 2) 当前完成情况（截至 2026-02-16）
+## 2) 当前完成情况（更新于 2026-02-16 21:00）
 
 ### 已完成
 
 - 架构骨架与核心模型：`Core` / `Session` artifacts。
-- AX 真实索引基础：前台窗口遍历、角色过滤、坐标映射。
-- 截图基础：`CGWindowList` 前台窗口/区域截图服务。
-- 融合链路：`SmartScreenshotPipeline`（capture + AX + Vision + Fusion）。
+- R1 入口完成：
+  - Menu Bar + Overlay Dock（`NSPanel`）
+  - Dock 可拖拽 + 位置持久化
+  - 权限引导（状态徽标 + 重试）
+- R2 基础完成：
+  - 选区截图交互（透明遮罩 + 拖拽）
+  - `SessionArtifactWriter` + `FileSessionStore` 落盘
+- R3 基础完成：
+  - AX 真实索引（窗口遍历、角色过滤、坐标映射）
+  - `SmartScreenshotPipeline`（capture + AX + Vision + OCR + Fusion v2）
+  - OCR（Vision framework）接入 App 管线
 - Vision provider：
   - 通用 `CloudVisionDetector`
   - Google `GeminiVisionDetector` (`generateContent` + schema JSON)
-- App 层最小闭环：
+- App 层闭环：
   - 热键监听（`Cmd+Shift+2`）
   - 权限状态机与降级（hybrid / vision-only / blocked）
   - 预览编号图与元素列表
-- 测试现状：`swift test` 13 tests 全通过。
+- 测试现状：`swift test --package-path Packages` 17 tests 全通过。
 
 ### 部分完成
 
-- Prompt Optimizer: 已有结构化模板生成，但尚未接入上下文检索/RAG。
-- 会话管理: 仅模型存在，尚未持久化/列表 UI。
+- Prompt Optimizer: 已有结构化模板生成，但未接入上下文检索/RAG。
+- 会话管理: 已有落盘能力，缺少会话列表、筛选、回放 UI。
 
 ### 未完成
 
-- Overlay Dock（`NSPanel` all-spaces）与 Menu Bar 主交互。
-- 选区交互式截图 UI（rubber-band）与窗口选择器。
-- OCR 融合和冲突消解（当前仅 AX+Vision）。
+- OCR 质量评估与标注避让细化（当前已有 OCR + Fusion v2，但未完成质量基线）。
 - VSCode/Cursor 扩展桥接、配对认证、发送 prompt。
-- Persistence（SQLite/GRDB）与 session 资产目录治理。
+- ContextRetriever（git diff + rg + chunk）与 RAG 入参控制。
+- Persistence（SQLite/GRDB 可选升级）与 session 清理策略。
 - 隐私红线（.env/token 自动脱敏）和导出包。
 
 ## 3) 差距评估
 
-- P0: 约 55%（热键和权限有，Dock/MenuBar 未完成）
-- P1: 约 45%（截图能力有，交互和落盘缺失）
-- P2: 约 60%（AX 索引/映射有，编号稳定性和覆盖面待强化）
-- P3: 约 55%（Gemini 接入有，OCR 与更强融合策略缺）
-- P4: 约 20%（仅 prompt 模板基础）
+- P0: 约 95%（入口形态已成型，细节仍需回归）
+- P1: 约 85%（截图+落盘完成，窗口选择/回放体验待补）
+- P2: 约 80%（AX 索引已落地，覆盖与稳定性待验证）
+- P3: 约 75%（Gemini+OCR+Fusion v2 已接入，质量评估待补）
+- P4: 约 25%（Prompt 模板有，Context/Bridge/会话管理待做）
 
 ## 4) 下一阶段复刻计划（建议执行顺序）
 
-### R1 (1-2 天): 产品入口成型
+### R4 (3-4 天): Prompt Optimizer v2（无扩展优先）
 
-- Menu Bar app 与 `NSPanel` Overlay Dock。
-- Dock 按钮触发 `SmartScreenshotPipeline`，显示预览。
-- 权限引导页（屏幕录制/辅助功能）+ 状态重试。
+- ContextRetriever v1：`git diff` + `ripgrep` + chunk 去重。
+- PromptComposer v2：结构化段落 + context snippets + 引用行号。
+- 会话详情支持重新生成 prompt。
 
-验收：全屏与多屏下可见且不抢焦点，权限缺失时可解释降级。
+验收：用户输入一句需求 + 编号元素，可生成可直接复制到 IDE 的高质量 prompt。
 
-### R2 (2-3 天): 截图与会话基础产品化
+### R5 (2-3 天): IDE Bridge v1（VSCode/Cursor）
 
-- 选区截图交互（透明遮罩 + 拖拽）。
-- SessionStore（SQLite + 文件资产目录）写入 capture/elements/prompt。
-- 会话列表与回看。
+- 本地 localhost bridge + token 配对。
+- App 一键发送 prompt payload。
+- 协议文档与错误码定义。
 
-验收：每次触发都可生成可回放会话，不崩溃、不丢数据。
+验收：可将当前 session prompt 一键推送到扩展端并显示成功/失败状态。
 
-### R3 (3-4 天): Smart Screenshot v1 完整化
+### R6 (2-3 天): 隐私与可交付性补齐
 
-- OCR（Vision 框架）补全文本。
-- Fusion v2（IOU + 文本优先级 + 重复抑制 + 标签避让）。
-- 识别质量评估集（Finder/Safari/Cursor/Chrome）。
+- RedactionEngine（`.env`/token/key 模式）接入导出与发送前检查。
+- 导出 `snap_session/` 交付包。
+- 清理策略（按体积/时间）。
 
-验收：跨原生/Electron/网页场景可稳定输出可用编号。
-
-### R4 (4-6 天): Prompt Optimizer 与编辑器闭环
-
-- ContextRetriever：git diff + ripgrep + chunk。
-- PromptComposer v2：接入检索片段与约束模板。
-- VSCode/Cursor bridge（localhost + token 配对）一键发送。
-
-验收：截图到“可直接投喂 IDE”全链路 <= 10 秒。
+验收：导出内容可审计、可复现，敏感信息可见且被标记或剔除。
 
 ## 5) 当前风险与优先兜底
 
-- 风险 1：App 入口目前是窗口原型，尚未验证真实 Menu Bar 生命周期。
-- 风险 2：Gemini 输出稳定性受 prompt/schema 影响，需加重试与格式修复。
-- 风险 3：权限被拒绝场景缺少可视化引导与直达系统设置。
+- 风险 1：Context 检索过量导致 prompt 噪声与 token 膨胀。
+- 风险 2：Gemini 输出 JSON 稳定性与速率限制。
+- 风险 3：IDE bridge 配对流程与安全性设计不足会影响可用性。
 
-兜底优先级：先做 R1（入口）> R2（会话落盘）> R3（质量）> R4（闭环）。
+兜底优先级：先做 R4（高质量 prompt）> R5（IDE 投递）> R6（隐私与交付）。
