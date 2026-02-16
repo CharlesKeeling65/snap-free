@@ -102,6 +102,10 @@ final class SessionArtifactWriter {
         return session
     }
 
+    func listSessions(query: SessionQuery = .init()) throws -> [Session] {
+        try sessionStore.list(query: query)
+    }
+
     private func makeSessionDirectory(id: UUID) throws -> URL {
         let appSupport = try appSupportDirectory()
         let sessionsRoot = appSupport.appendingPathComponent("snap-free/Sessions", isDirectory: true)
@@ -174,6 +178,21 @@ private final class FallbackInMemorySessionStore: SessionStoring {
 
     func list() throws -> [Session] {
         sessions
+    }
+
+    func list(query: SessionQuery) throws -> [Session] {
+        var filtered = sessions
+        if let appBundleID = query.appBundleID, !appBundleID.isEmpty {
+            filtered = filtered.filter { $0.appBundleID == appBundleID }
+        }
+        if let pathPrefix = query.projectRootPathPrefix, !pathPrefix.isEmpty {
+            filtered = filtered.filter { ($0.projectRoot?.path ?? "").hasPrefix(pathPrefix) }
+        }
+        filtered.sort(by: { $0.createdAt > $1.createdAt })
+        if let limit = query.limit, limit >= 0 {
+            return Array(filtered.prefix(limit))
+        }
+        return filtered
     }
 }
 

@@ -1,5 +1,7 @@
 import AppKit
+import Core
 import Foundation
+import Persistence
 import SnapSystem
 import SnapVision
 
@@ -11,6 +13,8 @@ final class CaptureViewModel: ObservableObject {
     @Published var indexedElements: [IndexedElement] = []
     @Published var permissionSnapshot: PermissionSnapshot = .init(screenRecording: .unknown, accessibility: .unknown)
     @Published var lastSessionPath: String?
+    @Published var sessions: [Session] = []
+    @Published var selectedSessionID: UUID?
 
     private let permissionChecker: PermissionChecking
     private let permissionStateMachine: PermissionStateMachine
@@ -37,6 +41,7 @@ final class CaptureViewModel: ObservableObject {
         guard !started else { return }
         started = true
         refreshPermissions()
+        refreshSessions()
         hotkeyService.start { [weak self] in
             Task { @MainActor in
                 await self?.captureFromHotkey()
@@ -53,6 +58,36 @@ final class CaptureViewModel: ObservableObject {
         let snapshot = permissionChecker.currentSnapshot()
         permissionSnapshot = snapshot
         permissionText = "Screen: \(snapshot.screenRecording.rawValue), AX: \(snapshot.accessibility.rawValue)"
+    }
+
+    func refreshSessions(
+        appBundleID: String? = nil,
+        projectRootPathPrefix: String? = nil
+    ) {
+        do {
+            let listed = try sessionWriter.listSessions(
+                query: .init(
+                    appBundleID: appBundleID,
+                    projectRootPathPrefix: projectRootPathPrefix,
+                    limit: 100
+                )
+            )
+            sessions = listed
+            if selectedSessionID == nil {
+                selectedSessionID = listed.first?.id
+            }
+        } catch {
+            statusText = "Load sessions failed: \(error.localizedDescription)"
+        }
+    }
+
+    func selectSession(id: UUID) {
+        guard let session = sessions.first(where: { $0.id == id }) else { return }
+        selectedSessionID = id
+        lastSessionPath = URL(fileURLWithPath: session.capture.rawImagePath).deletingLastPathComponent().path
+        if let image = NSImage(contentsOfFile: session.capture.annotatedImagePath) {
+            previewImage = image
+        }
     }
 
     func captureFromHotkey() async {
@@ -125,6 +160,8 @@ final class CaptureViewModel: ObservableObject {
 
             lastSessionPath = URL(fileURLWithPath: session.capture.rawImagePath).deletingLastPathComponent().path
             statusText = "Captured \(result.elements.count) element(s), session saved"
+            refreshSessions()
+            selectedSessionID = session.id
         } catch {
             statusText = "Capture failed: \(error.localizedDescription)"
         }
