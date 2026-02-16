@@ -12,16 +12,26 @@ final class SessionArtifactWriter {
     private let sessionStore: SessionStoring
     private let promptComposer: PromptComposer
     private let redactionEngine: RedactionEngine
+    private let cleanupService: ArtifactCleanupService
+    private let cleanupPolicy: ArtifactCleanupPolicy
 
     init(
         fileManager: FileManager = .default,
         sessionStore: SessionStoring? = nil,
         promptComposer: PromptComposer = .init(),
-        redactionEngine: RedactionEngine = .init()
+        redactionEngine: RedactionEngine = .init(),
+        cleanupService: ArtifactCleanupService = .init(),
+        cleanupPolicy: ArtifactCleanupPolicy = .init(
+            sessionMaxAgeDays: 14,
+            exportMaxAgeDays: 30,
+            maxTotalBytes: 2 * 1024 * 1024 * 1024
+        )
     ) {
         self.fileManager = fileManager
         self.promptComposer = promptComposer
         self.redactionEngine = redactionEngine
+        self.cleanupService = cleanupService
+        self.cleanupPolicy = cleanupPolicy
         if let sessionStore {
             self.sessionStore = sessionStore
         } else {
@@ -102,6 +112,7 @@ final class SessionArtifactWriter {
         )
 
         try sessionStore.save(session)
+        try performCleanupIfNeeded()
         return session
     }
 
@@ -150,10 +161,12 @@ final class SessionArtifactWriter {
         )
         try JSONEncoder.pretty.encode(manifest).write(to: exportRoot.appendingPathComponent("manifest.json"))
 
-        return SessionExportResult(
+        let result = SessionExportResult(
             exportRootPath: exportRoot.path,
             redactionFindingCount: findingCount
         )
+        try performCleanupIfNeeded()
+        return result
     }
 
     private func makeSessionDirectory(id: UUID) throws -> URL {
@@ -182,6 +195,11 @@ final class SessionArtifactWriter {
             throw NSError(domain: "SessionArtifactWriter", code: 1)
         }
         return url
+    }
+
+    private func performCleanupIfNeeded() throws {
+        let root = try appSupportDirectory().appendingPathComponent("snap-free", isDirectory: true)
+        _ = try cleanupService.cleanup(root: root, policy: cleanupPolicy)
     }
 
     private func sourceSummary(from elements: [IndexedElement]) -> [UIElementSource] {

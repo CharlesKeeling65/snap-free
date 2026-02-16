@@ -27,6 +27,10 @@ struct MenuBarMenuView: View {
                 appController.exportSelectedSessionPackage()
             }
 
+            Button("Run Cleanup Now") {
+                appController.runCleanupNow()
+            }
+
             Button("Toggle Dock") {
                 appController.toggleDockVisibility()
             }

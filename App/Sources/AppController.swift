@@ -15,6 +15,8 @@ final class AppController: ObservableObject {
     private let bridgeServer: LocalBridgeServer
     private let bridgeClient: LocalBridgeClient
     private let redactionEngine: RedactionEngine
+    private let cleanupService: ArtifactCleanupService
+    private let cleanupPolicy: ArtifactCleanupPolicy
     private var started = false
 
     init(captureViewModel: CaptureViewModel = .init()) {
@@ -24,6 +26,12 @@ final class AppController: ObservableObject {
         self.bridgeServer = LocalBridgeServer(tokenStore: store)
         self.bridgeClient = LocalBridgeClient(baseURL: URL(string: "http://127.0.0.1:8765")!, tokenStore: store)
         self.redactionEngine = .init()
+        self.cleanupService = .init()
+        self.cleanupPolicy = .init(
+            sessionMaxAgeDays: 14,
+            exportMaxAgeDays: 30,
+            maxTotalBytes: 2 * 1024 * 1024 * 1024
+        )
     }
 
     func start(openMainWindow: @escaping () -> Void) {
@@ -99,6 +107,20 @@ final class AppController: ObservableObject {
             return
         }
         bridgeStatusText = "Exported: \(result.exportRootPath)"
+    }
+
+    func runCleanupNow() {
+        do {
+            guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+                bridgeStatusText = "Cleanup failed: app support unavailable"
+                return
+            }
+            let root = appSupport.appendingPathComponent("snap-free", isDirectory: true)
+            let report = try cleanupService.cleanup(root: root, policy: cleanupPolicy)
+            bridgeStatusText = "Cleanup: deleted \(report.deletedItemCount), reclaimed \(report.deletedBytes) bytes"
+        } catch {
+            bridgeStatusText = "Cleanup failed: \(error.localizedDescription)"
+        }
     }
 
     func rotateBridgeToken() {

@@ -27,6 +27,9 @@ struct ContentView: View {
                     Button("Export Package") {
                         appController.exportSelectedSessionPackage()
                     }
+                    Button("Run Cleanup") {
+                        appController.runCleanupNow()
+                    }
                     Button("Refresh Permissions") {
                         viewModel.refreshPermissions()
                     }
