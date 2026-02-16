@@ -26,6 +26,7 @@ let package = Package(
         .target(name: "Persistence", dependencies: ["Core"]),
         .target(name: "UIComponents", dependencies: ["Core"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
+        .testTarget(name: "SnapSystemTests", dependencies: ["SnapSystem"]),
         .testTarget(name: "VisionTests", dependencies: ["Vision", "Core"]),
         .testTarget(name: "LLMTests", dependencies: ["LLM", "Core"])
     ]
