@@ -13,7 +13,7 @@ final class SessionArtifactWriter {
     private let promptComposer: PromptComposer
     private let redactionEngine: RedactionEngine
     private let cleanupService: ArtifactCleanupService
-    private let cleanupPolicy: ArtifactCleanupPolicy
+    private let cleanupPolicyProvider: () -> ArtifactCleanupPolicy
 
     init(
         fileManager: FileManager = .default,
@@ -21,17 +21,19 @@ final class SessionArtifactWriter {
         promptComposer: PromptComposer = .init(),
         redactionEngine: RedactionEngine = .init(),
         cleanupService: ArtifactCleanupService = .init(),
-        cleanupPolicy: ArtifactCleanupPolicy = .init(
-            sessionMaxAgeDays: 14,
-            exportMaxAgeDays: 30,
-            maxTotalBytes: 2 * 1024 * 1024 * 1024
-        )
+        cleanupPolicyProvider: @escaping () -> ArtifactCleanupPolicy = {
+            .init(
+                sessionMaxAgeDays: 14,
+                exportMaxAgeDays: 30,
+                maxTotalBytes: 2 * 1024 * 1024 * 1024
+            )
+        }
     ) {
         self.fileManager = fileManager
         self.promptComposer = promptComposer
         self.redactionEngine = redactionEngine
         self.cleanupService = cleanupService
-        self.cleanupPolicy = cleanupPolicy
+        self.cleanupPolicyProvider = cleanupPolicyProvider
         if let sessionStore {
             self.sessionStore = sessionStore
         } else {
@@ -199,7 +201,7 @@ final class SessionArtifactWriter {
 
     private func performCleanupIfNeeded() throws {
         let root = try appSupportDirectory().appendingPathComponent("snap-free", isDirectory: true)
-        _ = try cleanupService.cleanup(root: root, policy: cleanupPolicy)
+        _ = try cleanupService.cleanup(root: root, policy: cleanupPolicyProvider())
     }
 
     private func sourceSummary(from elements: [IndexedElement]) -> [UIElementSource] {

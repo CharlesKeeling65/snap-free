@@ -9,6 +9,9 @@ final class AppController: ObservableObject {
     @Published private(set) var bridgeStatusText: String = "Bridge: starting"
     @Published private(set) var bridgeEndpointText: String = ""
     @Published private(set) var bridgeTokenPreview: String = ""
+    @Published var cleanupSessionDays: Int
+    @Published var cleanupExportDays: Int
+    @Published var cleanupMaxSizeGB: Int
 
     private var overlayDockController: OverlayDockController?
     private let bridgeTokenStore: BridgeTokenStoring
@@ -16,22 +19,43 @@ final class AppController: ObservableObject {
     private let bridgeClient: LocalBridgeClient
     private let redactionEngine: RedactionEngine
     private let cleanupService: ArtifactCleanupService
-    private let cleanupPolicy: ArtifactCleanupPolicy
+    private let cleanupPolicyStore: CleanupPolicyStoring
     private var started = false
 
-    init(captureViewModel: CaptureViewModel = .init()) {
-        self.captureViewModel = captureViewModel
+    init(captureViewModel: CaptureViewModel? = nil) {
         let store = (try? FileBridgeTokenStore()) ?? InMemoryBridgeTokenStore(initialToken: "dev-token")
         self.bridgeTokenStore = store
         self.bridgeServer = LocalBridgeServer(tokenStore: store)
         self.bridgeClient = LocalBridgeClient(baseURL: URL(string: "http://127.0.0.1:8765")!, tokenStore: store)
         self.redactionEngine = .init()
         self.cleanupService = .init()
-        self.cleanupPolicy = .init(
-            sessionMaxAgeDays: 14,
-            exportMaxAgeDays: 30,
-            maxTotalBytes: 2 * 1024 * 1024 * 1024
+        self.cleanupPolicyStore = UserDefaultsCleanupPolicyStore()
+
+        let initialPolicy = self.cleanupPolicyStore.load()
+        self.cleanupSessionDays = initialPolicy.sessionMaxAgeDays
+        self.cleanupExportDays = initialPolicy.exportMaxAgeDays
+        self.cleanupMaxSizeGB = max(1, Int(initialPolicy.maxTotalBytes / (1024 * 1024 * 1024)))
+
+        if let captureViewModel {
+            self.captureViewModel = captureViewModel
+        } else {
+            let writer = SessionArtifactWriter(
+                cleanupPolicyProvider: { [weak self] in
+                    self?.cleanupPolicyStore.load() ?? initialPolicy
+                }
+            )
+            self.captureViewModel = CaptureViewModel(sessionWriter: writer)
+        }
+    }
+
+    func saveCleanupPolicy() {
+        let policy = ArtifactCleanupPolicy(
+            sessionMaxAgeDays: max(cleanupSessionDays, 1),
+            exportMaxAgeDays: max(cleanupExportDays, 1),
+            maxTotalBytes: Int64(max(cleanupMaxSizeGB, 1)) * 1024 * 1024 * 1024
         )
+        cleanupPolicyStore.save(policy)
+        bridgeStatusText = "Cleanup policy saved"
     }
 
     func start(openMainWindow: @escaping () -> Void) {
@@ -116,7 +140,7 @@ final class AppController: ObservableObject {
                 return
             }
             let root = appSupport.appendingPathComponent("snap-free", isDirectory: true)
-            let report = try cleanupService.cleanup(root: root, policy: cleanupPolicy)
+            let report = try cleanupService.cleanup(root: root, policy: cleanupPolicyStore.load())
             bridgeStatusText = "Cleanup: deleted \(report.deletedItemCount), reclaimed \(report.deletedBytes) bytes"
         } catch {
             bridgeStatusText = "Cleanup failed: \(error.localizedDescription)"

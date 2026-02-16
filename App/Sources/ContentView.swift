@@ -57,6 +57,32 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                GroupBox("Retention Settings") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Stepper(
+                            value: $appController.cleanupSessionDays,
+                            in: 1...365
+                        ) {
+                            Text("Session retention: \(appController.cleanupSessionDays) day(s)")
+                        }
+                        Stepper(
+                            value: $appController.cleanupExportDays,
+                            in: 1...365
+                        ) {
+                            Text("Export retention: \(appController.cleanupExportDays) day(s)")
+                        }
+                        Stepper(
+                            value: $appController.cleanupMaxSizeGB,
+                            in: 1...500
+                        ) {
+                            Text("Max storage: \(appController.cleanupMaxSizeGB) GB")
+                        }
+                        Button("Save Retention Settings") {
+                            appController.saveCleanupPolicy()
+                        }
+                    }
+                }
+
                 if viewModel.permissionSnapshot.screenRecording != .granted || viewModel.permissionSnapshot.accessibility != .granted {
                     PermissionGuideView(
                         snapshot: viewModel.permissionSnapshot,
