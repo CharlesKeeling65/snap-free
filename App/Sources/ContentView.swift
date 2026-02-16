@@ -1,0 +1,53 @@
+import SwiftUI
+
+struct ContentView: View {
+    @StateObject private var viewModel = CaptureViewModel()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("snap-free")
+                .font(.title2.bold())
+
+            Text("Hotkey: Command + Shift + 2")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 10) {
+                Button("Capture Now") {
+                    Task { await viewModel.captureFromHotkey() }
+                }
+                Button("Refresh Permissions") {
+                    viewModel.refreshPermissions()
+                }
+            }
+
+            Text("Status: \(viewModel.statusText)")
+            Text("Permissions: \(viewModel.permissionText)")
+                .foregroundStyle(.secondary)
+
+            if let previewImage = viewModel.previewImage {
+                Image(nsImage: previewImage)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 340)
+                    .border(Color.gray.opacity(0.2))
+            } else {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.gray.opacity(0.08))
+                    .frame(height: 180)
+                    .overlay(Text("No capture yet").foregroundStyle(.secondary))
+            }
+
+            if !viewModel.indexedElements.isEmpty {
+                List(Array(viewModel.indexedElements.enumerated()), id: \.offset) { idx, element in
+                    Text("#\(idx + 1) \(element.role.rawValue) - \(element.text)")
+                }
+                .frame(height: 200)
+            }
+        }
+        .padding(16)
+        .frame(minWidth: 820, minHeight: 720)
+        .onAppear { viewModel.start() }
+        .onDisappear { viewModel.stop() }
+    }
+}

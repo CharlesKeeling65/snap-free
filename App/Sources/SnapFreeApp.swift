@@ -4,8 +4,7 @@ import SwiftUI
 struct SnapFreeApp: App {
     var body: some Scene {
         WindowGroup("snap-free") {
-            Text("snap-free foundation")
-                .padding()
+            ContentView()
         }
     }
 }
