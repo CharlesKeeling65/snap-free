@@ -1,0 +1,17 @@
+{
+  "": {
+    "swift-dependencies": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/master.swiftdeps"
+  },
+  "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/Sources/Core/Placeholder.swift": {
+    "dependencies": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/Placeholder.d",
+    "object": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/Placeholder.swift.o",
+    "swiftmodule": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/Placeholder~partial.swiftmodule",
+    "swift-dependencies": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/Placeholder.swiftdeps"
+  },
+  "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/Sources/Core/SessionModels.swift": {
+    "dependencies": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/SessionModels.d",
+    "object": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/SessionModels.swift.o",
+    "swiftmodule": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/SessionModels~partial.swiftmodule",
+    "swift-dependencies": "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/SessionModels.swiftdeps"
+  }
+}

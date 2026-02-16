@@ -1,0 +1,32 @@
+// swift-tools-version: 5.10
+import PackageDescription
+
+let package = Package(
+    name: "SnapFreePackages",
+    platforms: [
+        .macOS(.v13)
+    ],
+    products: [
+        .library(name: "Core", targets: ["Core"]),
+        .library(name: "System", targets: ["System"]),
+        .library(name: "Vision", targets: ["Vision"]),
+        .library(name: "Context", targets: ["Context"]),
+        .library(name: "LLM", targets: ["LLM"]),
+        .library(name: "Integrations", targets: ["Integrations"]),
+        .library(name: "Persistence", targets: ["Persistence"]),
+        .library(name: "UIComponents", targets: ["UIComponents"])
+    ],
+    targets: [
+        .target(name: "Core"),
+        .target(name: "System", dependencies: ["Core"]),
+        .target(name: "Vision", dependencies: ["Core", "System"]),
+        .target(name: "Context", dependencies: ["Core"]),
+        .target(name: "LLM", dependencies: ["Core", "Context"]),
+        .target(name: "Integrations", dependencies: ["Core", "LLM"]),
+        .target(name: "Persistence", dependencies: ["Core"]),
+        .target(name: "UIComponents", dependencies: ["Core"]),
+        .testTarget(name: "CoreTests", dependencies: ["Core"]),
+        .testTarget(name: "VisionTests", dependencies: ["Vision", "Core"]),
+        .testTarget(name: "LLMTests", dependencies: ["LLM", "Core"])
+    ]
+)

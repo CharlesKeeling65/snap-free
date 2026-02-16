@@ -1,0 +1,4 @@
+module System {
+    header "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/System.build/System-Swift.h"
+    requires objc
+}

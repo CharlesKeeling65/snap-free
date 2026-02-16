@@ -1,0 +1,4 @@
+module Integrations {
+    header "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Integrations.build/Integrations-Swift.h"
+    requires objc
+}

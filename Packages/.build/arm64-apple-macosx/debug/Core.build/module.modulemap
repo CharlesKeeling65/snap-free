@@ -1,0 +1,4 @@
+module Core {
+    header "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Core.build/Core-Swift.h"
+    requires objc
+}

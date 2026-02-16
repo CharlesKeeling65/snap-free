@@ -1,0 +1,4 @@
+module Persistence {
+    header "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Persistence.build/Persistence-Swift.h"
+    requires objc
+}
