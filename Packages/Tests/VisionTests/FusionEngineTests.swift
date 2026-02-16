@@ -1,5 +1,5 @@
 import XCTest
-@testable import Vision
+@testable import SnapVision
 import CoreGraphics
 
 final class FusionEngineTests: XCTestCase {

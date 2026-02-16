@@ -1,6 +1,6 @@
 import XCTest
 import CoreGraphics
-@testable import Vision
+@testable import SnapVision
 
 final class CloudVisionDetectorTests: XCTestCase {
     func test_cloudDetectorBuildsAuthorizedRequestAndParsesElements() async throws {

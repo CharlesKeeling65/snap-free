@@ -15,17 +15,20 @@ public struct SmartScreenshotPipeline {
     private let captureService: ScreenCapturing
     private let axIndexer: AXIndexing
     private let visionDetector: VisionDetecting
+    private let ocrRecognizer: OCRRecognizing?
     private let fusionEngine: FusionEngine
 
     public init(
         captureService: ScreenCapturing,
         axIndexer: AXIndexing,
         visionDetector: VisionDetecting,
+        ocrRecognizer: OCRRecognizing? = nil,
         fusionEngine: FusionEngine = .init()
     ) {
         self.captureService = captureService
         self.axIndexer = axIndexer
         self.visionDetector = visionDetector
+        self.ocrRecognizer = ocrRecognizer
         self.fusionEngine = fusionEngine
     }
 
@@ -37,8 +40,13 @@ public struct SmartScreenshotPipeline {
 
         let axElements = (await axRaw)?.map(toIndexedElement(from:)) ?? []
         let visionElements = (await visionRaw) ?? []
+        let ocrElements = try? await ocrRecognizer?.recognizeText(in: capture.image, regions: visionElements.map(\.frame))
 
-        let fused = fusionEngine.fuse(axElements: axElements, visionElements: visionElements)
+        let fused = fusionEngine.fuse(
+            axElements: axElements,
+            visionElements: visionElements,
+            ocrElements: ocrElements ?? []
+        )
         return SmartScreenshotResult(capture: capture, elements: fused)
     }
 

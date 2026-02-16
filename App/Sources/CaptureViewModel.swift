@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 import SnapSystem
-import Vision
+import SnapVision
 
 @MainActor
 final class CaptureViewModel: ObservableObject {
@@ -107,6 +107,7 @@ final class CaptureViewModel: ObservableObject {
                 captureService: CGScreenCaptureService(),
                 axIndexer: axIndexer,
                 visionDetector: detector,
+                ocrRecognizer: PlatformVisionOCRRecognizer(),
                 fusionEngine: FusionEngine(iouThreshold: 0.4)
             )
 

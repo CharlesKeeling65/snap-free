@@ -1,6 +1,6 @@
 import XCTest
 import CoreGraphics
-@testable import Vision
+@testable import SnapVision
 import SnapSystem
 
 final class SmartScreenshotPipelineTests: XCTestCase {

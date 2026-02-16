@@ -4,7 +4,7 @@ import Foundation
 import LLM
 import Persistence
 import SnapSystem
-import Vision
+import SnapVision
 
 @MainActor
 final class SessionArtifactWriter {

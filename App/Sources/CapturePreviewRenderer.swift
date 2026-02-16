@@ -1,5 +1,5 @@
 import AppKit
-import Vision
+import SnapVision
 
 struct CapturePreviewRenderer {
     static func render(image: CGImage, elements: [IndexedElement]) -> NSImage {

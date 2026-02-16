@@ -1,6 +1,6 @@
 import XCTest
 import CoreGraphics
-@testable import Vision
+@testable import SnapVision
 
 final class GeminiVisionDetectorTests: XCTestCase {
     func test_geminiDetectorBuildsGenerateContentRequestAndParsesJsonPart() async throws {

@@ -9,7 +9,7 @@ let package = Package(
     products: [
         .library(name: "Core", targets: ["Core"]),
         .library(name: "System", targets: ["SnapSystem"]),
-        .library(name: "Vision", targets: ["Vision"]),
+        .library(name: "SnapVision", targets: ["SnapVision"]),
         .library(name: "Context", targets: ["Context"]),
         .library(name: "LLM", targets: ["LLM"]),
         .library(name: "Integrations", targets: ["Integrations"]),
@@ -19,7 +19,7 @@ let package = Package(
     targets: [
         .target(name: "Core"),
         .target(name: "SnapSystem", dependencies: ["Core"]),
-        .target(name: "Vision", dependencies: ["Core", "SnapSystem"]),
+        .target(name: "SnapVision", dependencies: ["Core", "SnapSystem"], path: "Sources/SnapVision"),
         .target(name: "Context", dependencies: ["Core"]),
         .target(name: "LLM", dependencies: ["Core", "Context"]),
         .target(name: "Integrations", dependencies: ["Core", "LLM"]),
@@ -28,7 +28,7 @@ let package = Package(
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "SnapSystemTests", dependencies: ["SnapSystem"]),
         .testTarget(name: "PersistenceTests", dependencies: ["Persistence", "Core"]),
-        .testTarget(name: "VisionTests", dependencies: ["Vision", "Core", "SnapSystem"]),
+        .testTarget(name: "VisionTests", dependencies: ["SnapVision", "Core", "SnapSystem"]),
         .testTarget(name: "LLMTests", dependencies: ["LLM", "Core"])
     ]
 )
