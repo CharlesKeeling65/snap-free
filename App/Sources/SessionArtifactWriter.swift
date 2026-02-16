@@ -62,7 +62,7 @@ final class SessionArtifactWriter {
 
         try JSONEncoder.pretty.encode([String]()).write(to: chunksPath)
 
-        let prompt = promptComposer.compose(
+        let promptDraft = promptComposer.composeDraft(
             request: .init(
                 task: "Review detected UI elements and prepare implementation instructions",
                 targetElementNumbers: Array(1...max(elements.count, 0)),
@@ -75,8 +75,8 @@ final class SessionArtifactWriter {
             )
         )
 
-        try prompt.data(using: .utf8)?.write(to: promptMarkdownPath)
-        try JSONEncoder.pretty.encode(["status": statusText]).write(to: promptJsonPath)
+        try promptDraft.markdown.data(using: .utf8)?.write(to: promptMarkdownPath)
+        try promptDraft.json.data(using: .utf8)?.write(to: promptJsonPath)
 
         let session = Session(
             id: sessionID,

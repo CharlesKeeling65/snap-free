@@ -3,7 +3,7 @@ import XCTest
 
 final class PromptComposerTests: XCTestCase {
     func test_promptComposerBuildsStructuredPrompt() {
-        let prompt = PromptComposer().compose(
+        let draft = PromptComposer().composeDraft(
             request: PromptComposeRequest(
                 task: "Fix sidebar collapse behavior",
                 targetElementNumbers: [12],
@@ -21,9 +21,31 @@ final class PromptComposerTests: XCTestCase {
             )
         )
 
-        XCTAssertTrue(prompt.contains("## Task"))
-        XCTAssertTrue(prompt.contains("#12"))
-        XCTAssertTrue(prompt.contains("## Expected behavior / Acceptance criteria"))
-        XCTAssertTrue(prompt.contains("apps/web/src/sidebar.tsx"))
+        XCTAssertTrue(draft.markdown.contains("## Task"))
+        XCTAssertTrue(draft.markdown.contains("#12"))
+        XCTAssertTrue(draft.markdown.contains("## Expected behavior / Acceptance criteria"))
+        XCTAssertTrue(draft.markdown.contains("apps/web/src/sidebar.tsx"))
+        XCTAssertTrue(draft.json.contains("\"task\""))
+        XCTAssertTrue(draft.json.contains("\"contextSnippets\""))
+    }
+
+    func test_promptComposerFallsBackToNoneWhenSectionsEmpty() {
+        let draft = PromptComposer().composeDraft(
+            request: PromptComposeRequest(
+                task: "Do it",
+                targetElementNumbers: [],
+                currentBehavior: "n/a",
+                expectedBehavior: "n/a",
+                reproSteps: [],
+                constraints: [],
+                relevantFiles: [],
+                contextSnippets: []
+            )
+        )
+
+        XCTAssertTrue(draft.markdown.contains("## Relevant files"))
+        XCTAssertTrue(draft.markdown.contains("- (none)"))
+        XCTAssertTrue(draft.markdown.contains("## Context snippets"))
+        XCTAssertTrue(draft.markdown.contains("(none)"))
     }
 }

@@ -1,3 +1,5 @@
+import Foundation
+
 public struct PromptContextSnippet: Equatable {
     public let source: String
     public let content: String
@@ -43,18 +45,24 @@ public struct PromptComposer {
     public init() {}
 
     public func compose(request: PromptComposeRequest) -> String {
-        let targets = request.targetElementNumbers.map { "#\($0)" }.joined(separator: ", ")
-        let repro = request.reproSteps.map { "- \($0)" }.joined(separator: "\n")
-        let constraints = request.constraints.map { "- \($0)" }.joined(separator: "\n")
-        let files = request.relevantFiles.map { "- \($0)" }.joined(separator: "\n")
-        let snippets = request.contextSnippets.map { "- `\($0.source)`\n  \($0.content)" }.joined(separator: "\n")
+        composeDraft(request: request).markdown
+    }
 
-        return """
+    public func composeDraft(request: PromptComposeRequest) -> PromptDraft {
+        let targets = request.targetElementNumbers.map { "#\($0)" }.joined(separator: ", ")
+        let repro = renderList(request.reproSteps)
+        let constraints = renderList(request.constraints)
+        let files = renderList(request.relevantFiles)
+        let snippets = request.contextSnippets.isEmpty
+            ? "- (none)"
+            : request.contextSnippets.map { "- `\($0.source)`\n  \($0.content)" }.joined(separator: "\n")
+
+        let markdown = """
         ## Task
         \(request.task)
 
         ## Target UI element(s)
-        \(targets)
+        \(targets.isEmpty ? "(none)" : targets)
 
         ## Current behavior
         \(request.currentBehavior)
@@ -74,5 +82,49 @@ public struct PromptComposer {
         ## Context snippets
         \(snippets)
         """
+
+        let payload = PromptPayload(
+            task: request.task,
+            targetUIElements: request.targetElementNumbers.map { "#\($0)" },
+            currentBehavior: request.currentBehavior,
+            expectedBehavior: request.expectedBehavior,
+            reproSteps: request.reproSteps,
+            constraints: request.constraints,
+            relevantFiles: request.relevantFiles,
+            contextSnippets: request.contextSnippets.map {
+                PromptPayload.Snippet(source: $0.source, content: $0.content)
+            }
+        )
+
+        let json = (try? JSONEncoder.prompt.encode(payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        return PromptDraft(markdown: markdown, json: json)
+    }
+
+    private func renderList(_ values: [String]) -> String {
+        values.isEmpty ? "- (none)" : values.map { "- \($0)" }.joined(separator: "\n")
+    }
+}
+
+private struct PromptPayload: Encodable {
+    struct Snippet: Encodable {
+        let source: String
+        let content: String
+    }
+
+    let task: String
+    let targetUIElements: [String]
+    let currentBehavior: String
+    let expectedBehavior: String
+    let reproSteps: [String]
+    let constraints: [String]
+    let relevantFiles: [String]
+    let contextSnippets: [Snippet]
+}
+
+private extension JSONEncoder {
+    static var prompt: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
     }
 }
