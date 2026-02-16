@@ -14,16 +14,19 @@ final class CaptureViewModel: ObservableObject {
     private let permissionChecker: PermissionChecking
     private let permissionStateMachine: PermissionStateMachine
     private let hotkeyService: HotkeyListening
+    private let regionSelector: RegionSelecting
     private var started = false
 
     init(
         permissionChecker: PermissionChecking = SystemPermissionChecker(),
         permissionStateMachine: PermissionStateMachine = .init(),
-        hotkeyService: HotkeyListening = GlobalHotkeyService()
+        hotkeyService: HotkeyListening = GlobalHotkeyService(),
+        regionSelector: RegionSelecting = RegionSelectionOverlayController()
     ) {
         self.permissionChecker = permissionChecker
         self.permissionStateMachine = permissionStateMachine
         self.hotkeyService = hotkeyService
+        self.regionSelector = regionSelector
     }
 
     func start() {
@@ -49,6 +52,18 @@ final class CaptureViewModel: ObservableObject {
     }
 
     func captureFromHotkey() async {
+        await capture(mode: .frontmostWindow)
+    }
+
+    func captureSelectedRegion() async {
+        guard let region = await regionSelector.selectRegion() else {
+            statusText = "Region selection canceled"
+            return
+        }
+        await capture(mode: .region(region))
+    }
+
+    private func capture(mode: CaptureMode) async {
         let snapshot = permissionChecker.currentSnapshot()
         permissionSnapshot = snapshot
         permissionText = "Screen: \(snapshot.screenRecording.rawValue), AX: \(snapshot.accessibility.rawValue)"
@@ -60,10 +75,10 @@ final class CaptureViewModel: ObservableObject {
             return
         case .hybrid:
             statusText = "Hotkey triggered: running hybrid pipeline"
-            await runPipeline(axIndexer: AXIndexer())
+            await runPipeline(axIndexer: AXIndexer(), mode: mode)
         case .visionOnly(let reason):
             statusText = "Hotkey triggered: \(reason)"
-            await runPipeline(axIndexer: StubAXIndexer())
+            await runPipeline(axIndexer: StubAXIndexer(), mode: mode)
         }
     }
 
@@ -81,7 +96,7 @@ final class CaptureViewModel: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
-    private func runPipeline(axIndexer: AXIndexing) async {
+    private func runPipeline(axIndexer: AXIndexing, mode: CaptureMode) async {
         do {
             let detector = makeVisionDetector()
             let pipeline = SmartScreenshotPipeline(
@@ -91,7 +106,7 @@ final class CaptureViewModel: ObservableObject {
                 fusionEngine: FusionEngine(iouThreshold: 0.4)
             )
 
-            let result = try await pipeline.run(mode: .frontmostWindow)
+            let result = try await pipeline.run(mode: mode)
             indexedElements = result.elements
             previewImage = CapturePreviewRenderer.render(image: result.capture.image, elements: result.elements)
             statusText = "Captured \(result.elements.count) element(s)"

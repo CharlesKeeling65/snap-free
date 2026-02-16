@@ -32,6 +32,10 @@ final class AppController: ObservableObject {
         Task { await captureViewModel.captureFromHotkey() }
     }
 
+    func captureRegion() {
+        Task { await captureViewModel.captureSelectedRegion() }
+    }
+
     func stop() {
         captureViewModel.stop()
         overlayDockController?.hide()

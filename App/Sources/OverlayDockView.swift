@@ -12,6 +12,11 @@ struct OverlayDockView: View {
             }
             .buttonStyle(.borderedProminent)
 
+            Button("Region") {
+                Task { await viewModel.captureSelectedRegion() }
+            }
+            .buttonStyle(.bordered)
+
             Button("Open") {
                 openMainWindow()
             }

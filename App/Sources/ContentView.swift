@@ -16,6 +16,9 @@ struct ContentView: View {
                 Button("Capture Now") {
                     Task { await viewModel.captureFromHotkey() }
                 }
+                Button("Select Region") {
+                    Task { await viewModel.captureSelectedRegion() }
+                }
                 Button("Refresh Permissions") {
                     viewModel.refreshPermissions()
                 }

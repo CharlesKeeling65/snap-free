@@ -15,6 +15,10 @@ struct MenuBarMenuView: View {
                 appController.captureNow()
             }
 
+            Button("Capture Region") {
+                appController.captureRegion()
+            }
+
             Button("Toggle Dock") {
                 appController.toggleDockVisibility()
             }
