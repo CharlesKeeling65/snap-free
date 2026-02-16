@@ -8,7 +8,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Core", targets: ["Core"]),
-        .library(name: "System", targets: ["System"]),
+        .library(name: "System", targets: ["SnapSystem"]),
         .library(name: "Vision", targets: ["Vision"]),
         .library(name: "Context", targets: ["Context"]),
         .library(name: "LLM", targets: ["LLM"]),
@@ -18,8 +18,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "Core"),
-        .target(name: "System", dependencies: ["Core"]),
-        .target(name: "Vision", dependencies: ["Core", "System"]),
+        .target(name: "SnapSystem", dependencies: ["Core"]),
+        .target(name: "Vision", dependencies: ["Core", "SnapSystem"]),
         .target(name: "Context", dependencies: ["Core"]),
         .target(name: "LLM", dependencies: ["Core", "Context"]),
         .target(name: "Integrations", dependencies: ["Core", "LLM"]),
