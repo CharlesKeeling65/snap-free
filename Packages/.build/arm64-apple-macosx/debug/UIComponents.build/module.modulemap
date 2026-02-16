@@ -1,4 +1,0 @@
-module UIComponents {
-    header "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/UIComponents.build/UIComponents-Swift.h"
-    requires objc
-}

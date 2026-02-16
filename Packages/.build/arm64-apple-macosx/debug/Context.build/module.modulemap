@@ -1,4 +1,0 @@
-module Context {
-    header "/Users/wyb/File/Programming/Git_Code/snap-free/Packages/.build/arm64-apple-macosx/debug/Context.build/Context-Swift.h"
-    requires objc
-}
