@@ -11,6 +11,10 @@
   - structured prompt sections
   - target element references (`#id`)
 - App skeleton and orchestrator preview path.
+- R1 product entry baseline:
+  - Menu Bar entry (`MenuBarExtra`)
+  - Overlay dock (`NSPanel`, all-spaces, full-screen auxiliary)
+  - Permission guide UI and permission-mode fallback in app flow
 - Test suite and TDD cycle for core, vision fusion, prompt composition.
 
 ## Next execution slice

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var viewModel = CaptureViewModel()
+    @ObservedObject var viewModel: CaptureViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -25,6 +25,14 @@ struct ContentView: View {
             Text("Permissions: \(viewModel.permissionText)")
                 .foregroundStyle(.secondary)
 
+            if viewModel.permissionSnapshot.screenRecording != .granted || viewModel.permissionSnapshot.accessibility != .granted {
+                PermissionGuideView(
+                    snapshot: viewModel.permissionSnapshot,
+                    openScreenRecording: { viewModel.openScreenRecordingSettings() },
+                    openAccessibility: { viewModel.openAccessibilitySettings() }
+                )
+            }
+
             if let previewImage = viewModel.previewImage {
                 Image(nsImage: previewImage)
                     .resizable()
@@ -47,7 +55,5 @@ struct ContentView: View {
         }
         .padding(16)
         .frame(minWidth: 820, minHeight: 720)
-        .onAppear { viewModel.start() }
-        .onDisappear { viewModel.stop() }
     }
 }

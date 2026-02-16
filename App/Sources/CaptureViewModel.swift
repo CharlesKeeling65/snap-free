@@ -9,10 +9,12 @@ final class CaptureViewModel: ObservableObject {
     @Published var permissionText: String = "Not checked"
     @Published var previewImage: NSImage?
     @Published var indexedElements: [IndexedElement] = []
+    @Published var permissionSnapshot: PermissionSnapshot = .init(screenRecording: .unknown, accessibility: .unknown)
 
     private let permissionChecker: PermissionChecking
     private let permissionStateMachine: PermissionStateMachine
     private let hotkeyService: HotkeyListening
+    private var started = false
 
     init(
         permissionChecker: PermissionChecking = SystemPermissionChecker(),
@@ -25,6 +27,8 @@ final class CaptureViewModel: ObservableObject {
     }
 
     func start() {
+        guard !started else { return }
+        started = true
         refreshPermissions()
         hotkeyService.start { [weak self] in
             Task { @MainActor in
@@ -35,15 +39,18 @@ final class CaptureViewModel: ObservableObject {
 
     func stop() {
         hotkeyService.stop()
+        started = false
     }
 
     func refreshPermissions() {
         let snapshot = permissionChecker.currentSnapshot()
+        permissionSnapshot = snapshot
         permissionText = "Screen: \(snapshot.screenRecording.rawValue), AX: \(snapshot.accessibility.rawValue)"
     }
 
     func captureFromHotkey() async {
         let snapshot = permissionChecker.currentSnapshot()
+        permissionSnapshot = snapshot
         permissionText = "Screen: \(snapshot.screenRecording.rawValue), AX: \(snapshot.accessibility.rawValue)"
 
         let resolution = permissionStateMachine.resolve(snapshot)
@@ -58,6 +65,20 @@ final class CaptureViewModel: ObservableObject {
             statusText = "Hotkey triggered: \(reason)"
             await runPipeline(axIndexer: StubAXIndexer())
         }
+    }
+
+    func openScreenRecordingSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
+    func openAccessibilitySettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
 
     private func runPipeline(axIndexer: AXIndexing) async {
