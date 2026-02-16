@@ -1,0 +1,44 @@
+{
+  "name": "snap-free-bridge",
+  "displayName": "Snap Free Bridge",
+  "description": "Minimal VSCode/Cursor bridge for Snap-Free local prompt delivery.",
+  "version": "0.0.1",
+  "publisher": "snap-free",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:snapBridge.pair",
+    "onCommand:snapBridge.pullLatestPrompt",
+    "onCommand:snapBridge.insertLatestPrompt"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "snapBridge.pair",
+        "title": "Snap Bridge: Pair"
+      },
+      {
+        "command": "snapBridge.pullLatestPrompt",
+        "title": "Snap Bridge: Pull Latest Prompt"
+      },
+      {
+        "command": "snapBridge.insertLatestPrompt",
+        "title": "Snap Bridge: Insert Latest Prompt"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsc -p ./",
+    "watch": "tsc -w -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.24",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.2"
+  }
+}
