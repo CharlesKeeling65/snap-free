@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Session: Identifiable, Equatable {
+public struct Session: Identifiable, Equatable, Codable {
     public let id: UUID
     public let createdAt: Date
     public let appBundleID: String?
@@ -37,7 +37,7 @@ public struct Session: Identifiable, Equatable {
     }
 }
 
-public struct CaptureArtifact: Equatable {
+public struct CaptureArtifact: Equatable, Codable {
     public let rawImagePath: String
     public let annotatedImagePath: String
     public let metadataPath: String
@@ -55,7 +55,7 @@ public enum UIElementSource: String, Equatable, Codable {
     case ocr
 }
 
-public struct UIIndexArtifact: Equatable {
+public struct UIIndexArtifact: Equatable, Codable {
     public let elementsPath: String
     public let sourceSummary: [UIElementSource]
 
@@ -65,7 +65,7 @@ public struct UIIndexArtifact: Equatable {
     }
 }
 
-public struct ContextArtifact: Equatable {
+public struct ContextArtifact: Equatable, Codable {
     public let chunksPath: String
     public let totalChunks: Int
 
@@ -75,7 +75,7 @@ public struct ContextArtifact: Equatable {
     }
 }
 
-public struct PromptArtifact: Equatable {
+public struct PromptArtifact: Equatable, Codable {
     public let markdownPath: String
     public let jsonPath: String
 
@@ -85,7 +85,7 @@ public struct PromptArtifact: Equatable {
     }
 }
 
-public struct OutputArtifact: Equatable {
+public struct OutputArtifact: Equatable, Codable {
     public let channel: OutputChannel
     public let payloadPath: String
 

@@ -27,6 +27,11 @@ struct ContentView: View {
             Text("Status: \(viewModel.statusText)")
             Text("Permissions: \(viewModel.permissionText)")
                 .foregroundStyle(.secondary)
+            if let lastSessionPath = viewModel.lastSessionPath {
+                Text("Last Session: \(lastSessionPath)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
 
             if viewModel.permissionSnapshot.screenRecording != .granted || viewModel.permissionSnapshot.accessibility != .granted {
                 PermissionGuideView(

@@ -10,23 +10,27 @@ final class CaptureViewModel: ObservableObject {
     @Published var previewImage: NSImage?
     @Published var indexedElements: [IndexedElement] = []
     @Published var permissionSnapshot: PermissionSnapshot = .init(screenRecording: .unknown, accessibility: .unknown)
+    @Published var lastSessionPath: String?
 
     private let permissionChecker: PermissionChecking
     private let permissionStateMachine: PermissionStateMachine
     private let hotkeyService: HotkeyListening
     private let regionSelector: RegionSelecting
+    private let sessionWriter: SessionArtifactWriter
     private var started = false
 
     init(
         permissionChecker: PermissionChecking = SystemPermissionChecker(),
         permissionStateMachine: PermissionStateMachine = .init(),
         hotkeyService: HotkeyListening = GlobalHotkeyService(),
-        regionSelector: RegionSelecting = RegionSelectionOverlayController()
+        regionSelector: RegionSelecting = RegionSelectionOverlayController(),
+        sessionWriter: SessionArtifactWriter = .init()
     ) {
         self.permissionChecker = permissionChecker
         self.permissionStateMachine = permissionStateMachine
         self.hotkeyService = hotkeyService
         self.regionSelector = regionSelector
+        self.sessionWriter = sessionWriter
     }
 
     func start() {
@@ -108,8 +112,18 @@ final class CaptureViewModel: ObservableObject {
 
             let result = try await pipeline.run(mode: mode)
             indexedElements = result.elements
-            previewImage = CapturePreviewRenderer.render(image: result.capture.image, elements: result.elements)
-            statusText = "Captured \(result.elements.count) element(s)"
+            let annotated = CapturePreviewRenderer.render(image: result.capture.image, elements: result.elements)
+            previewImage = annotated
+
+            let session = try sessionWriter.persist(
+                capture: result.capture,
+                annotatedPreview: annotated,
+                elements: result.elements,
+                statusText: statusText
+            )
+
+            lastSessionPath = URL(fileURLWithPath: session.capture.rawImagePath).deletingLastPathComponent().path
+            statusText = "Captured \(result.elements.count) element(s), session saved"
         } catch {
             statusText = "Capture failed: \(error.localizedDescription)"
         }
