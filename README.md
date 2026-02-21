@@ -73,6 +73,50 @@ A Swift-native (SwiftUI + AppKit) Snap-like workflow toolkit for capture, UI ind
 
 ---
 
+## Quick Start (5 Minutes) / 首次上手 5 分钟
+
+### EN
+1. Clone and enter repository:
+```bash
+git clone https://github.com/<your-org>/snap-free.git
+cd snap-free
+```
+2. Validate core packages:
+```bash
+swift test --package-path Packages
+```
+3. Build editor extension:
+```bash
+scripts/package-extension.sh
+```
+4. Install generated VSIX from `build/extension/` in VSCode/Cursor.
+5. Start your local app target, capture once, then run:
+   - `Snap Bridge: Pair`
+   - `Snap Bridge: Pull Latest Prompt`
+   - `Snap Bridge: Insert Latest Prompt`
+
+### 中文
+1. 克隆仓库并进入目录：
+```bash
+git clone https://github.com/<your-org>/snap-free.git
+cd snap-free
+```
+2. 先跑包测试确认基础可用：
+```bash
+swift test --package-path Packages
+```
+3. 打包编辑器插件：
+```bash
+scripts/package-extension.sh
+```
+4. 在 VSCode/Cursor 中安装 `build/extension/` 里的 VSIX。
+5. 启动本地 App，先完成一次截图，再执行：
+   - `Snap Bridge: Pair`
+   - `Snap Bridge: Pull Latest Prompt`
+   - `Snap Bridge: Insert Latest Prompt`
+
+---
+
 ## 4) Clone & Setup / 克隆与初始化
 
 ```bash
