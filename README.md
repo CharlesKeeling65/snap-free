@@ -1,77 +1,105 @@
 # snap-free
 
-Swift native (SwiftUI + AppKit) Snap-like workflow toolkit.
+A Swift-native (SwiftUI + AppKit) Snap-like workflow toolkit for capture, UI indexing, prompt generation, and IDE bridge integration.
 
-## Features
+一个基于 Swift 原生（SwiftUI + AppKit）的 Snap 风格工作流工具，支持截图、UI 索引、Prompt 生成与编辑器桥接。
 
-### Capture and indexing
+---
+
+## 1) Features / 功能概览
+
+### Capture & Smart Screenshot / 截图与智能识别
 - Overlay Dock (`NSPanel`) with draggable persistent position.
-- Global hotkey capture flow.
-- Region selection overlay (rubber-band).
-- Smart Screenshot pipeline:
-  - AX tree indexing + coordinate mapping.
-  - Vision provider (Gemini `generateContent`).
-  - OCR (Vision framework).
-  - Fusion v2 (dedupe + text priority AX/OCR/Vision).
+- Global hotkey trigger + region selection overlay.
+- Hybrid pipeline:
+  - AX tree indexing + coordinate mapping
+  - Vision provider (Gemini `generateContent`)
+  - OCR (Vision framework)
+  - Fusion v2 (dedupe + text priority)
 
-### Sessions and outputs
-- Session artifact persistence (capture/elements/prompt).
-- Session list + replay in app UI.
+- 悬浮 Dock（可拖拽、记忆位置）
+- 全局快捷键触发与选区截图
+- 混合识别管线（AX + Vision + OCR + Fusion）
+
+### Sessions & Prompt / 会话与 Prompt
+- Session artifact persistence and replay.
 - Prompt draft output in Markdown + JSON.
 - One-click send to local IDE bridge.
 
-### Integrations
-- Local bridge server (`127.0.0.1:8765`) with token pairing:
-  - `GET /v1/pair`
-  - `GET /v1/prompt/latest`
-  - `POST /v1/prompt`
-- VSCode/Cursor extension (`Extensions/VSCodeSnapBridge`) for pairing and prompt insertion.
+- 会话落盘与回放
+- Prompt 以 Markdown + JSON 双格式输出
+- 一键发送到本地 IDE Bridge
 
-### Security and retention
-- Redaction engine for tokens/secrets/private keys before export/send.
-- `snap_session` export package with manifest and redaction metadata.
-- Retention cleanup by age and total size for `Sessions/` and `Exports/`.
-- Retention policy configurable and persisted (main window + Menu Bar).
+### Security & Retention / 安全与清理
+- Redaction for tokens/secrets/private keys before export/send.
+- `snap_session` export bundle with redaction manifest.
+- Retention cleanup by age + total size (Sessions/Exports).
+- Retention policy configurable and persisted.
 
-## Repository layout
+- 导出/发送前自动脱敏（token/secret/private key）
+- 导出 `snap_session` 包并记录脱敏清单
+- 按时间+体积自动清理
+- 清理策略可配置并持久化
 
-- App sources: `/Users/wyb/File/Programming/Git_Code/snap-free/App/Sources`
-- Swift packages: `/Users/wyb/File/Programming/Git_Code/snap-free/Packages`
-- Bridge extension: `/Users/wyb/File/Programming/Git_Code/snap-free/Extensions/VSCodeSnapBridge`
-- Docs: `/Users/wyb/File/Programming/Git_Code/snap-free/docs`
+### VSCode/Cursor Bridge Extension / VSCode/Cursor 插件
+- Pair with local bridge.
+- Pull latest prompt.
+- Insert latest prompt into editor.
 
-## Requirements
+- 与本地 Bridge 配对
+- 拉取最新 prompt
+- 直接插入编辑器
+
+---
+
+## 2) Repository Layout / 仓库结构
+
+- `App/Sources`: macOS app source
+- `Packages/`: Swift package modules + tests
+- `Extensions/VSCodeSnapBridge`: VSCode/Cursor extension
+- `scripts/`: local build/package scripts
+- `.github/workflows/release.yml`: CI + release pipeline
+- `docs/`: plans and architecture docs
+
+---
+
+## 3) Requirements / 环境要求
 
 - macOS 13+
-- Xcode 15+ (for App target build/run)
-- Swift 5.10+ (for package tests)
-- Node.js 18+ (for VSCode/Cursor extension)
+- Xcode 15+
+- Swift 5.10+
+- Node.js 18+
 - Optional: Gemini API key (`GEMINI_API_KEY`)
 
-## Permissions (first run)
+---
 
-Grant in System Settings:
-- Screen Recording
-- Accessibility
-
-The app has fallback modes:
-- Screen denied: blocked capture.
-- Accessibility denied: vision-only path.
-
-## Local development
-
-### 1) Run package tests
+## 4) Clone & Setup / 克隆与初始化
 
 ```bash
-cd /Users/wyb/File/Programming/Git_Code/snap-free
+git clone https://github.com/<your-org>/snap-free.git
+cd snap-free
+```
+
+### Swift package tests / 包测试
+
+```bash
 swift test --package-path Packages
 ```
 
-### 2) Run the app
+### Extension dependencies / 插件依赖
 
-Current repository contains app source files under `App/Sources`, but does not commit an `.xcodeproj`/`.xcworkspace` file.
+```bash
+cd Extensions/VSCodeSnapBridge
+npm install
+npm run build
+```
 
-Use your local macOS App target/workspace that includes these sources and links package products:
+---
+
+## 5) Run App Locally / 本地运行 App
+
+This repository currently stores app source under `App/Sources`. If your repo does not include an `.xcodeproj`/`.xcworkspace`, create or wire a local macOS target that includes these sources and links package products:
+
 - `Core`
 - `System`
 - `SnapVision`
@@ -80,150 +108,140 @@ Use your local macOS App target/workspace that includes these sources and links 
 - `Persistence`
 - `Integrations`
 
-Environment variables (optional):
+当前仓库包含 `App/Sources` 代码；如果未提交 Xcode 工程文件，请在本地创建/接入 macOS target，并链接以上 package 产品。
+
+Optional environment variables / 可选环境变量：
 - `GEMINI_API_KEY`
-- `GEMINI_MODEL` (default: `gemini-2.5-flash`)
+- `GEMINI_MODEL` (default `gemini-2.5-flash`)
 - `GEMINI_UI_PROMPT`
 
-## Build app and package DMG
+---
 
-Once your local Xcode project/scheme is set (example scheme name `SnapFree`):
+## 6) Permissions / 权限说明
 
-### 1) Archive and export `.app`
+Grant in macOS System Settings:
+- Screen Recording
+- Accessibility
+
+Fallback behavior:
+- Screen permission denied: capture blocked
+- Accessibility denied: vision-only mode
+
+系统设置中需要授权：
+- 屏幕录制
+- 辅助功能
+
+未授权时会自动降级或阻断。
+
+---
+
+## 7) Build DMG / 生成 DMG
+
+### Recommended script / 推荐脚本
 
 ```bash
-cd /Users/wyb/File/Programming/Git_Code/snap-free
-xcodebuild \
-  -scheme SnapFree \
-  -configuration Release \
-  -archivePath build/SnapFree.xcarchive \
-  archive
-```
+# Option A: use existing .app
+scripts/build-dmg.sh --app-path ./build/SnapFree.app
 
-Then export app from archive (Xcode Organizer or `xcodebuild -exportArchive` with an ExportOptions plist) so you get:
-
-`build/SnapFree.app`
-
-### 2) Create DMG (hdiutil)
-
-```bash
-mkdir -p build/dmg-root
-cp -R build/SnapFree.app build/dmg-root/
-hdiutil create \
-  -volname "SnapFree" \
-  -srcfolder build/dmg-root \
-  -ov \
-  -format UDZO \
-  build/SnapFree.dmg
+# Option B: build from xcode scheme
+scripts/build-dmg.sh --scheme SnapFree --project App/SnapFree.xcodeproj
+# or
+scripts/build-dmg.sh --scheme SnapFree --workspace App/SnapFree.xcworkspace
 ```
 
 Output:
 - `build/SnapFree.dmg`
 
-### Script shortcut
+---
 
-You can use:
-
-```bash
-cd /Users/wyb/File/Programming/Git_Code/snap-free
-scripts/build-dmg.sh --scheme SnapFree --project App/SnapFree.xcodeproj
-```
-
-## VSCode/Cursor bridge extension
-
-Path:
-- `/Users/wyb/File/Programming/Git_Code/snap-free/Extensions/VSCodeSnapBridge`
-
-### 1) Build extension
+## 8) Package Editor Extension (.vsix) / 导出编辑器插件
 
 ```bash
-cd /Users/wyb/File/Programming/Git_Code/snap-free/Extensions/VSCodeSnapBridge
-npm install
-npm run build
-```
-
-### 2) Run in development host
-
-- Open this folder in VSCode/Cursor.
-- Press `F5` (uses `.vscode/launch.json`).
-
-### 3) Package/export plugin (`.vsix`)
-
-```bash
-cd /Users/wyb/File/Programming/Git_Code/snap-free/Extensions/VSCodeSnapBridge
-npx @vscode/vsce package
-```
-
-Output:
-- `snap-free-bridge-0.0.1.vsix`
-
-### Script shortcut
-
-```bash
-cd /Users/wyb/File/Programming/Git_Code/snap-free
 scripts/package-extension.sh
 ```
 
-Install VSIX:
-- VSCode/Cursor command: `Extensions: Install from VSIX...`
+Output:
+- `build/extension/<extension-name>-<version>.vsix`
 
-### 4) Extension commands
+Install in VSCode/Cursor:
+- Command Palette -> `Extensions: Install from VSIX...`
+
+在 VSCode/Cursor 中通过命令面板安装 VSIX。
+
+---
+
+## 9) Extension Commands / 插件命令
 
 - `Snap Bridge: Pair`
 - `Snap Bridge: Pull Latest Prompt`
 - `Snap Bridge: Insert Latest Prompt`
 
-## Local bridge protocol
+Bridge protocol reference / 协议说明：
+- `docs/bridge-protocol.md`
 
-See:
-- `/Users/wyb/File/Programming/Git_Code/snap-free/docs/bridge-protocol.md`
+---
 
-## Session artifacts and exports
+## 10) Sessions & Exports / 会话与导出目录
 
-App data root:
+Default app data root:
 - `~/Library/Application Support/snap-free`
 
 Subfolders:
-- `Sessions/` per-capture working artifacts.
-- `Exports/` exported `snap_session_*` bundles.
+- `Sessions/`
+- `Exports/`
 
-## Retention settings
+默认会话数据目录如上。
+
+---
+
+## 11) Retention Settings / 清理策略设置
 
 Configurable in:
-- Main window `Retention Settings`
-- Menu Bar `Retention Settings`
+- Main window Retention Settings
+- Menu Bar Retention Settings
 
 Fields:
 - Session retention days
 - Export retention days
 - Max storage (GB)
 
-Saved via `UserDefaults`, consumed by automatic cleanup after persist/export and by manual cleanup action.
+支持在主窗口与菜单栏中配置：
+- 会话保留天数
+- 导出保留天数
+- 最大存储空间（GB）
 
-## GitHub Actions release pipeline
+---
 
-Workflow file:
-- `/Users/wyb/File/Programming/Git_Code/snap-free/.github/workflows/release.yml`
+## 12) GitHub Actions Release / GitHub 自动发布
 
-It does:
-- Run Swift package tests.
-- Build and package VSCode/Cursor extension (`.vsix`).
-- Optionally build DMG on macOS runner (only if repository variables are configured).
-- Publish GitHub Release and upload built assets.
+Workflow:
+- `.github/workflows/release.yml`
 
-### Required/optional repository variables
+It runs:
+- Swift package tests
+- Extension packaging
+- Optional DMG build
+- GitHub Release asset upload
 
-Configure in GitHub repository settings (`Settings -> Secrets and variables -> Actions -> Variables`):
+### Repository Variables / 仓库变量
+
+Configure in GitHub repo settings (Actions Variables):
 - `APP_SCHEME` (required for DMG build)
-- `APP_PROJECT_PATH` (optional, use with `.xcodeproj`)
-- `APP_WORKSPACE_PATH` (optional, use with `.xcworkspace`)
+- `APP_PROJECT_PATH` (optional)
+- `APP_WORKSPACE_PATH` (optional)
 - `DMG_NAME` (optional, default `SnapFree`)
 
-If `APP_SCHEME` is not set, workflow still releases VSIX and skips DMG build.
+If `APP_SCHEME` is not set, DMG step is skipped while VSIX release still works.
 
-### Triggering release
+未配置 `APP_SCHEME` 时会跳过 DMG 构建，但 VSIX 发布仍可进行。
 
-- Push tag:
-  - `git tag v0.1.0`
-  - `git push origin v0.1.0`
-- Or run manually from GitHub Actions (`workflow_dispatch`), optionally providing `release_tag`.
+### Trigger release / 发布触发
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Or run manually via `workflow_dispatch`.
+
+也可以在 GitHub Actions 页面手动触发。
