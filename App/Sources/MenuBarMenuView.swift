@@ -66,6 +66,39 @@ struct MenuBarMenuView: View {
             Button("Rotate Bridge Token") {
                 appController.rotateBridgeToken()
             }
+
+            Divider()
+
+            Text("Retention Settings")
+                .font(.footnote.weight(.semibold))
+
+            Stepper(
+                value: $appController.cleanupSessionDays,
+                in: 1...365
+            ) {
+                Text("Sessions: \(appController.cleanupSessionDays)d")
+                    .font(.caption)
+            }
+
+            Stepper(
+                value: $appController.cleanupExportDays,
+                in: 1...365
+            ) {
+                Text("Exports: \(appController.cleanupExportDays)d")
+                    .font(.caption)
+            }
+
+            Stepper(
+                value: $appController.cleanupMaxSizeGB,
+                in: 1...500
+            ) {
+                Text("Max Size: \(appController.cleanupMaxSizeGB)GB")
+                    .font(.caption)
+            }
+
+            Button("Save Retention Settings") {
+                appController.saveCleanupPolicy()
+            }
         }
         .padding(6)
         .onAppear {
