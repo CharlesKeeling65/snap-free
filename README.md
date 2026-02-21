@@ -120,6 +120,15 @@ hdiutil create \
 Output:
 - `build/SnapFree.dmg`
 
+### Script shortcut
+
+You can use:
+
+```bash
+cd /Users/wyb/File/Programming/Git_Code/snap-free
+scripts/build-dmg.sh --scheme SnapFree --project App/SnapFree.xcodeproj
+```
+
 ## VSCode/Cursor bridge extension
 
 Path:
@@ -147,6 +156,13 @@ npx @vscode/vsce package
 
 Output:
 - `snap-free-bridge-0.0.1.vsix`
+
+### Script shortcut
+
+```bash
+cd /Users/wyb/File/Programming/Git_Code/snap-free
+scripts/package-extension.sh
+```
 
 Install VSIX:
 - VSCode/Cursor command: `Extensions: Install from VSIX...`
@@ -183,3 +199,31 @@ Fields:
 - Max storage (GB)
 
 Saved via `UserDefaults`, consumed by automatic cleanup after persist/export and by manual cleanup action.
+
+## GitHub Actions release pipeline
+
+Workflow file:
+- `/Users/wyb/File/Programming/Git_Code/snap-free/.github/workflows/release.yml`
+
+It does:
+- Run Swift package tests.
+- Build and package VSCode/Cursor extension (`.vsix`).
+- Optionally build DMG on macOS runner (only if repository variables are configured).
+- Publish GitHub Release and upload built assets.
+
+### Required/optional repository variables
+
+Configure in GitHub repository settings (`Settings -> Secrets and variables -> Actions -> Variables`):
+- `APP_SCHEME` (required for DMG build)
+- `APP_PROJECT_PATH` (optional, use with `.xcodeproj`)
+- `APP_WORKSPACE_PATH` (optional, use with `.xcworkspace`)
+- `DMG_NAME` (optional, default `SnapFree`)
+
+If `APP_SCHEME` is not set, workflow still releases VSIX and skips DMG build.
+
+### Triggering release
+
+- Push tag:
+  - `git tag v0.1.0`
+  - `git push origin v0.1.0`
+- Or run manually from GitHub Actions (`workflow_dispatch`), optionally providing `release_tag`.

@@ -1,0 +1,140 @@
+name: Build And Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag name for release (optional for manual run)"
+        required: false
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test-packages:
+    name: Swift Package Tests
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run tests
+        run: swift test --package-path Packages
+
+  build-extension:
+    name: Build VSCode/Cursor Extension
+    runs-on: ubuntu-latest
+    needs: test-packages
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Package extension
+        run: scripts/package-extension.sh
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-vsix
+          path: build/extension/*.vsix
+
+  build-dmg:
+    name: Build DMG (optional)
+    runs-on: macos-latest
+    needs: test-packages
+    env:
+      APP_SCHEME: ${{ vars.APP_SCHEME }}
+      APP_PROJECT_PATH: ${{ vars.APP_PROJECT_PATH }}
+      APP_WORKSPACE_PATH: ${{ vars.APP_WORKSPACE_PATH }}
+      DMG_NAME: ${{ vars.DMG_NAME }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build DMG when Xcode project/workspace is configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+
+          NAME="${DMG_NAME:-SnapFree}"
+
+          if [[ -z "${APP_SCHEME:-}" ]]; then
+            echo "APP_SCHEME is not configured; skipping DMG build."
+            exit 0
+          fi
+
+          if [[ -n "${APP_WORKSPACE_PATH:-}" ]]; then
+            scripts/build-dmg.sh \
+              --scheme "$APP_SCHEME" \
+              --workspace "$APP_WORKSPACE_PATH" \
+              --output-dir build \
+              --dmg-name "$NAME"
+          elif [[ -n "${APP_PROJECT_PATH:-}" ]]; then
+            scripts/build-dmg.sh \
+              --scheme "$APP_SCHEME" \
+              --project "$APP_PROJECT_PATH" \
+              --output-dir build \
+              --dmg-name "$NAME"
+          else
+            echo "APP_PROJECT_PATH/APP_WORKSPACE_PATH are not configured; skipping DMG build."
+            exit 0
+          fi
+
+      - name: Upload dmg artifact (if built)
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-dmg
+          path: build/*.dmg
+          if-no-files-found: ignore
+
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-extension, build-dmg]
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download extension artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-vsix
+          path: release-assets
+
+      - name: Download dmg artifact (optional)
+        uses: actions/download-artifact@v4
+        with:
+          name: app-dmg
+          path: release-assets
+          if-no-files-found: ignore
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${{ github.event.inputs.release_tag }}" ]]; then
+            echo "tag=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=manual-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: ${{ steps.tag.outputs.tag }}
+          files: release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
